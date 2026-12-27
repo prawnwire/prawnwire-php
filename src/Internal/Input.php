@@ -44,12 +44,39 @@ final class Input
             }
         }
         foreach ($required as $name) {
-            if (!array_key_exists($name, $checked) || $checked[$name] === null) {
+            if (!array_key_exists($name, $checked) || ($checked[$name] === null && !in_array($name, $nullable, true))) {
                 throw new InvalidArgumentException(sprintf('%s: "%s" is required.', $operation, $name));
             }
         }
 
         return $checked;
+    }
+
+    /** Keys whose value is the caller's own data or a free form document: their keys are never renamed. */
+    private const VERBATIM = [
+        'fields', 'metadata', 'properties', 'templateModel', 'testRenderModel', 'suggestedTemplateModel', 'blocks', 'trigger', 'config',
+        'scope', 'criteria', 'rule', 'style', 'listBlocks', 'allBlocks', 'goal', 'lanes', 'steps', 'lists', 'event', 'email',
+    ];
+
+    /**
+     * The items of a batch with their keys in the API's snake_case (`userId` becomes `user_id`).
+     *
+     * @param array<mixed> $items
+     * @return array<mixed>
+     */
+    public static function wireKeys(array $items): array
+    {
+        $wire = [];
+        foreach ($items as $key => $value) {
+            if (is_int($key)) {
+                $wire[$key] = is_array($value) ? self::wireKeys($value) : $value;
+                continue;
+            }
+            $name = strtolower((string) preg_replace('/(?<!^)[A-Z]/', '_$0', $key));
+            $wire[$name] = is_array($value) && !in_array($key, self::VERBATIM, true) ? self::wireKeys($value) : $value;
+        }
+
+        return $wire;
     }
 
     public static function string(mixed $value, string $what): string

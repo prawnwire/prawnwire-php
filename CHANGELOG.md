@@ -6,6 +6,20 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-27
+
+Every change is additive, except that a contact now carries `userId`. The conformance suite is now 267 cases.
+
+### Added
+
+- Sending with templates: `emails->sendWithTemplate()` and `emails->sendBatchWithTemplates()`.
+- `templates->list()`, `create()`, `get()`, `edit()`, `delete()`, `stats()` and `validate()`.
+- `events`, `segments`, `forms`, `goals`, `folders`, `campaigns`, `flows`, `newsletters`, `themes`, `footers`, `components`, `assets` and
+  `sendingAddresses` resources, `lists->get()`, `create()`, `update()`, `delete()` and `setFooter()`, `fields->create()` and `delete()`,
+  `contacts->batch()`, `delete()`, `suppression()` and `suppressionRemove()`, and `suppressions->settings()` and `updateSettings()`.
+- Contacts are found by `userId`: `contacts->upsert()` takes `userId`, `language` and `subscribed`, `contacts->list()` takes `userId`, and
+  `contacts->addTagByUserId()` and `removeTagByUserId()`.
+
 ## [0.1.0] - 2026-12-11
 
 ### Added
