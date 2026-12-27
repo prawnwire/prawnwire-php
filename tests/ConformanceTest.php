@@ -78,6 +78,97 @@ final class ConformanceTest extends TestCase
         'agentWebhooks.deliveries' => [['id'], 'rest'],
         'agentWebhooks.test' => [['id'], null],
         'agentWebhooks.resend' => [['id', 'deliveryId'], null],
+        'emails.sendWithTemplate' => [[], 'rest'],
+        'emails.sendBatchWithTemplates' => [['messages'], null],
+        'templates.list' => [[], 'rest'],
+        'templates.create' => [[], 'rest'],
+        'templates.validate' => [[], 'rest'],
+        'templates.stats' => [['templateIdOrAlias'], null],
+        'templates.get' => [['templateIdOrAlias'], null],
+        'templates.edit' => [['templateIdOrAlias'], 'rest'],
+        'templates.delete' => [['templateIdOrAlias'], null],
+        'suppressions.settings' => [['stream'], null],
+        'suppressions.updateSettings' => [['stream'], 'rest'],
+        'contacts.batch' => [['contacts'], null],
+        'contacts.delete' => [[], 'rest'],
+        'contacts.suppression' => [[], 'rest'],
+        'contacts.suppressionRemove' => [[], 'rest'],
+        'events.send' => [[], 'rest'],
+        'events.batch' => [['events'], null],
+        'events.names' => [[], null],
+        'events.declare' => [[], 'rest'],
+        'lists.create' => [[], 'rest'],
+        'fields.create' => [[], 'rest'],
+        'fields.delete' => [['key'], null],
+        'sendingAddresses.list' => [[], null],
+        'campaigns.list' => [[], 'rest'],
+        'campaigns.create' => [[], 'rest'],
+        'campaigns.get' => [['campaignId'], null],
+        'campaigns.update' => [['campaignId'], 'rest'],
+        'campaigns.duplicate' => [['campaignId'], null],
+        'campaigns.submit' => [['campaignId'], 'rest'],
+        'campaigns.schedule' => [['campaignId'], 'rest'],
+        'campaigns.pause' => [['campaignId'], null],
+        'campaigns.resume' => [['campaignId'], null],
+        'campaigns.cancel' => [['campaignId'], null],
+        'campaigns.report' => [['campaignId'], null],
+        'flows.list' => [[], 'rest'],
+        'flows.create' => [[], 'rest'],
+        'flows.get' => [['flowId'], null],
+        'flows.update' => [['flowId'], 'rest'],
+        'flows.duplicate' => [['flowId'], null],
+        'flows.turnOn' => [['flowId'], null],
+        'flows.turnOff' => [['flowId'], null],
+        'flows.pause' => [['flowId'], null],
+        'flows.resume' => [['flowId'], null],
+        'flows.stop' => [['flowId'], null],
+        'flows.backfill' => [['flowId'], 'rest'],
+        'flows.report' => [['flowId'], null],
+        'lists.get' => [['listId'], null],
+        'lists.update' => [['listId'], 'rest'],
+        'lists.delete' => [['listId'], null],
+        'segments.list' => [[], 'rest'],
+        'segments.create' => [[], 'rest'],
+        'segments.count' => [[], 'rest'],
+        'segments.update' => [['segmentId'], 'rest'],
+        'segments.delete' => [['segmentId'], null],
+        'forms.list' => [[], null],
+        'forms.create' => [[], 'rest'],
+        'forms.update' => [['formId'], 'rest'],
+        'forms.delete' => [['formId'], null],
+        'goals.list' => [[], null],
+        'goals.create' => [[], 'rest'],
+        'goals.update' => [['goalId'], 'rest'],
+        'goals.delete' => [['goalId'], null],
+        'folders.list' => [[], 'rest'],
+        'folders.create' => [[], 'rest'],
+        'folders.rename' => [['folderId'], 'rest'],
+        'folders.delete' => [['folderId'], null],
+        'folders.move' => [[], 'rest'],
+        'campaigns.attachGoal' => [['campaignId'], 'rest'],
+        'newsletters.render' => [[], 'rest'],
+        'newsletters.check' => [[], 'rest'],
+        'newsletters.test' => [[], 'rest'],
+        'themes.list' => [[], null],
+        'themes.create' => [[], 'rest'],
+        'themes.update' => [['themeId'], 'rest'],
+        'themes.delete' => [['themeId'], null],
+        'themes.setDefault' => [['themeId'], null],
+        'components.list' => [[], 'rest'],
+        'components.create' => [[], 'rest'],
+        'components.get' => [['componentId'], null],
+        'components.update' => [['componentId'], 'rest'],
+        'components.delete' => [['componentId'], null],
+        'footers.list' => [[], null],
+        'footers.create' => [[], 'rest'],
+        'footers.update' => [['footerId'], 'rest'],
+        'footers.delete' => [['footerId'], null],
+        'footers.setDefault' => [['footerId'], null],
+        'lists.setFooter' => [['listId'], 'rest'],
+        'assets.list' => [[], 'rest'],
+        'assets.upload' => [[], 'rest'],
+        'assets.update' => [['assetId'], 'rest'],
+        'assets.delete' => [['assetId'], null],
     ];
 
     private static MockServer $mock;
@@ -206,7 +297,7 @@ final class ConformanceTest extends TestCase
     {
         $ids = array_map(static fn (array $case): string => Cast::string($case['id']), self::cases());
         self::assertCount(count($ids), array_unique($ids));
-        self::assertSame(168, count($ids), 'cases.json should hold 168 cases');
+        self::assertSame(267, count($ids), 'cases.json should hold 267 cases');
         self::assertSame(count($ids), count(self::$executed), 'executed ' . count(self::$executed) . ' of ' . count($ids) . ' cases');
         self::assertSame([], array_values(array_diff($ids, array_keys(self::$executed))));
     }
@@ -218,12 +309,14 @@ final class ConformanceTest extends TestCase
             $operations[Cast::string($case['operation'])] = true;
         }
         unset($operations['client.construct']);
-        self::assertCount(46, $operations);
+        self::assertCount(count(self::OPERATIONS), $operations);
         self::assertSame([], array_values(array_diff(array_keys($operations), array_keys(self::OPERATIONS))));
         $client = new Client('pw_live_x');
         foreach (array_keys(self::OPERATIONS) as $operation) {
             $this->target($client, $operation);
         }
+        $this->target($client, 'contacts.addTagByUserId');
+        $this->target($client, 'contacts.removeTagByUserId');
     }
 
     /**
@@ -249,6 +342,11 @@ final class ConformanceTest extends TestCase
 
         [$positional, $tail] = self::OPERATIONS[$operation];
         $input = Cast::array($this->toPhp($case['input']));
+        if (in_array($operation, ['contacts.addTag', 'contacts.removeTag'], true) && isset($input['userId'])) {
+            // A contact found by its user id has its own method.
+            $operation .= 'ByUserId';
+            $positional = ['userId', 'tag'];
+        }
         $arguments = [];
         foreach ($positional as $name) {
             $arguments[] = $input[$name];

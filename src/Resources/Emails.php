@@ -19,6 +19,11 @@ final class Emails
         'trackOpens', 'messageStream',
     ];
 
+    private const TEMPLATE = [
+        'from', 'to', 'cc', 'bcc', 'replyTo', 'templateId', 'templateAlias', 'templateModel', 'headers', 'tag', 'metadata',
+        'attachments', 'messageStream', 'inlineCss', 'addToContacts',
+    ];
+
     public function __construct(private readonly Api $api)
     {
     }
@@ -57,6 +62,38 @@ final class Emails
         }
 
         return $this->api->call('POST', '/email/batch', [], $body, Wire::batch(...));
+    }
+
+    /**
+     * Sends one message with a template. Give `templateId` or `templateAlias`, and the values the template writes in
+     * `templateModel` (its keys are yours and are never renamed).
+     *
+     * Options: `from`, `to`, `cc`, `bcc`, `replyTo`, `headers`, `tag`, `metadata`, `attachments` and `messageStream` as in
+     * {@see Emails::send()}, plus `templateId`, `templateAlias`, `templateModel`, `inlineCss` and `addToContacts`. A value the
+     * template writes outside any section is required: a model without it is refused with code 1120.
+     *
+     * @param array<string, mixed> $message
+     * @return array<string, mixed>
+     */
+    public function sendWithTemplate(array $message): array
+    {
+        return $this->api->call('POST', '/email/withTemplate', [], self::templateWire($message, 'emails.sendWithTemplate'), Wire::object(...));
+    }
+
+    /**
+     * Sends up to 500 template messages in one request. Returns one entry per message, in order, like {@see Emails::sendBatch()}.
+     *
+     * @param list<array<string, mixed>> $messages
+     * @return list<array<string, mixed>>
+     */
+    public function sendBatchWithTemplates(array $messages): array
+    {
+        $body = [];
+        foreach ($messages as $message) {
+            $body[] = self::templateWire($message, 'emails.sendBatchWithTemplates');
+        }
+
+        return $this->api->call('POST', '/email/batchWithTemplates', [], ['Messages' => $body], Wire::batch(...));
     }
 
     /**
@@ -99,23 +136,89 @@ final class Emails
     public static function wire(array $message, string $operation): array
     {
         $input = Input::check($operation, $message, self::MESSAGE, ['from', 'to']);
+        $wire = self::recipients($input);
+        foreach (['subject' => 'Subject', 'html' => 'HtmlBody', 'text' => 'TextBody', 'tag' => 'Tag', 'messageStream' => 'MessageStream'] as $option => $field) {
+            if (isset($input[$option])) {
+                $wire[$field] = Input::string($input[$option], $option);
+            }
+        }
+        self::addMetadata($wire, $input);
+        if (isset($input['trackOpens'])) {
+            $wire['TrackOpens'] = Input::bool($input['trackOpens'], 'trackOpens');
+        }
+        self::addHeadersAndAttachments($wire, $input, $operation);
+
+        return $wire;
+    }
+
+    /**
+     * One template message as the API wants it.
+     *
+     * @param array<mixed> $message
+     * @return array<string, mixed>
+     */
+    public static function templateWire(array $message, string $operation): array
+    {
+        $input = Input::check($operation, $message, self::TEMPLATE, ['from', 'to', 'templateModel']);
+        $wire = self::recipients($input);
+        $wire['TemplateModel'] = Input::object(Input::map($input['templateModel'], 'templateModel'));
+        if (isset($input['templateId'])) {
+            if (!is_int($input['templateId'])) {
+                throw new InvalidArgumentException('templateId must be an integer.');
+            }
+            $wire['TemplateId'] = $input['templateId'];
+        }
+        foreach (['templateAlias' => 'TemplateAlias', 'tag' => 'Tag', 'messageStream' => 'MessageStream'] as $option => $field) {
+            if (isset($input[$option])) {
+                $wire[$field] = Input::string($input[$option], $option);
+            }
+        }
+        foreach (['inlineCss' => 'InlineCss', 'addToContacts' => 'AddToContacts'] as $option => $field) {
+            if (isset($input[$option])) {
+                $wire[$field] = Input::bool($input[$option], $option);
+            }
+        }
+        self::addMetadata($wire, $input);
+        self::addHeadersAndAttachments($wire, $input, $operation);
+
+        return $wire;
+    }
+
+    /**
+     * The sender and the recipients, which every message has.
+     *
+     * @param array<string, mixed> $input
+     * @return array<string, mixed>
+     */
+    private static function recipients(array $input): array
+    {
         $wire = ['From' => Input::string($input['from'], 'from'), 'To' => Input::joined($input['to'], 'to')];
         foreach (['cc' => 'Cc', 'bcc' => 'Bcc', 'replyTo' => 'ReplyTo'] as $option => $field) {
             if (isset($input[$option])) {
                 $wire[$field] = Input::joined($input[$option], $option);
             }
         }
-        foreach (['subject' => 'Subject', 'html' => 'HtmlBody', 'text' => 'TextBody', 'tag' => 'Tag', 'messageStream' => 'MessageStream'] as $option => $field) {
-            if (isset($input[$option])) {
-                $wire[$field] = Input::string($input[$option], $option);
-            }
-        }
+
+        return $wire;
+    }
+
+    /**
+     * @param array<string, mixed> $wire
+     * @param array<string, mixed> $input
+     */
+    private static function addMetadata(array &$wire, array $input): void
+    {
         if (isset($input['metadata'])) {
             $wire['Metadata'] = Input::object(Input::map($input['metadata'], 'metadata'));
         }
-        if (isset($input['trackOpens'])) {
-            $wire['TrackOpens'] = Input::bool($input['trackOpens'], 'trackOpens');
-        }
+    }
+
+    /**
+     * @param array<string, mixed> $wire
+     * @param array<string, mixed> $input
+     */
+    private static function addHeadersAndAttachments(array &$wire, array $input, string $operation): void
+    {
         if (isset($input['headers'])) {
             $wire['Headers'] = self::headers(Input::map($input['headers'], 'headers'));
         }
@@ -126,8 +229,6 @@ final class Emails
             }
             $wire['Attachments'] = $attachments;
         }
-
-        return $wire;
     }
 
     /**

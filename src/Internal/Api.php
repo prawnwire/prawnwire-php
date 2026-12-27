@@ -47,12 +47,13 @@ final class Api
      * @template T
      * @param array<string, string> $query
      * @param callable(mixed): T $shape
+     * @param array<string, string> $headers sent besides the standard ones
      * @return T
      * @throws PrawnwireException
      */
-    public function call(string $method, string $path, array $query, mixed $body, callable $shape): mixed
+    public function call(string $method, string $path, array $query, mixed $body, callable $shape, array $headers = []): mixed
     {
-        $response = $this->exchange($method, $path, $query, $body, 'application/json');
+        $response = $this->exchange($method, $path, $query, $body, 'application/json', $headers);
         try {
             $wire = json_decode($response->body, true, 512, JSON_THROW_ON_ERROR);
         } catch (JsonException $exception) {
@@ -73,7 +74,7 @@ final class Api
      */
     public function download(string $path): array
     {
-        $response = $this->exchange('GET', $path, [], null, '*/*');
+        $response = $this->exchange('GET', $path, [], null, '*/*', []);
 
         return [
             'content' => $response->body,
@@ -84,9 +85,10 @@ final class Api
 
     /**
      * @param array<string, string> $query
+     * @param array<string, string> $extraHeaders
      * @throws PrawnwireException
      */
-    private function exchange(string $method, string $path, array $query, mixed $body, string $accept): Response
+    private function exchange(string $method, string $path, array $query, mixed $body, string $accept, array $extraHeaders): Response
     {
         $url = $this->baseUrl . $path;
         if ($query !== []) {
@@ -100,7 +102,7 @@ final class Api
             'Authorization' => 'Bearer ' . $this->apiKey,
             'Accept' => $accept,
             'User-Agent' => self::USER_AGENT,
-        ];
+        ] + $extraHeaders;
         $json = null;
         if ($body !== null) {
             $headers['Content-Type'] = 'application/json';

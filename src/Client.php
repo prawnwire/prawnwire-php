@@ -11,16 +11,30 @@ use Prawnwire\Internal\Api;
 use Prawnwire\Internal\Wire;
 use Prawnwire\Resources\AgentMailboxes;
 use Prawnwire\Resources\AgentWebhooks;
+use Prawnwire\Resources\Assets;
+use Prawnwire\Resources\Campaigns;
+use Prawnwire\Resources\Components;
 use Prawnwire\Resources\Contacts;
 use Prawnwire\Resources\Domains;
 use Prawnwire\Resources\Emails;
+use Prawnwire\Resources\Events;
 use Prawnwire\Resources\Fields;
+use Prawnwire\Resources\Flows;
+use Prawnwire\Resources\Folders;
+use Prawnwire\Resources\Footers;
+use Prawnwire\Resources\Forms;
+use Prawnwire\Resources\Goals;
 use Prawnwire\Resources\Hooks;
 use Prawnwire\Resources\Lists;
 use Prawnwire\Resources\Members;
+use Prawnwire\Resources\Newsletters;
 use Prawnwire\Resources\Plans;
+use Prawnwire\Resources\Segments;
+use Prawnwire\Resources\SendingAddresses;
 use Prawnwire\Resources\Suppressions;
 use Prawnwire\Resources\Tags;
+use Prawnwire\Resources\Templates;
+use Prawnwire\Resources\Themes;
 
 /**
  * The Prawnwire API client. Build one with {@see Prawnwire::client()}.
@@ -44,6 +58,20 @@ final class Client
     public readonly Hooks $hooks;
     public readonly AgentMailboxes $agentMailboxes;
     public readonly AgentWebhooks $agentWebhooks;
+    public readonly Templates $templates;
+    public readonly Events $events;
+    public readonly Segments $segments;
+    public readonly Forms $forms;
+    public readonly Goals $goals;
+    public readonly Folders $folders;
+    public readonly Campaigns $campaigns;
+    public readonly Flows $flows;
+    public readonly Newsletters $newsletters;
+    public readonly Themes $themes;
+    public readonly Components $components;
+    public readonly Footers $footers;
+    public readonly Assets $assets;
+    public readonly SendingAddresses $sendingAddresses;
 
     private readonly Api $api;
 
@@ -89,6 +117,20 @@ final class Client
         $this->hooks = new Hooks($this->api);
         $this->agentMailboxes = new AgentMailboxes($this->api);
         $this->agentWebhooks = new AgentWebhooks($this->api);
+        $this->templates = new Templates($this->api);
+        $this->events = new Events($this->api);
+        $this->segments = new Segments($this->api);
+        $this->forms = new Forms($this->api);
+        $this->goals = new Goals($this->api);
+        $this->folders = new Folders($this->api);
+        $this->campaigns = new Campaigns($this->api);
+        $this->flows = new Flows($this->api);
+        $this->newsletters = new Newsletters($this->api);
+        $this->themes = new Themes($this->api);
+        $this->components = new Components($this->api);
+        $this->footers = new Footers($this->api);
+        $this->assets = new Assets($this->api);
+        $this->sendingAddresses = new SendingAddresses($this->api);
     }
 
     /**

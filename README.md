@@ -67,6 +67,34 @@ foreach ($results as $i => $result) {
 }
 ```
 
+## Send with a template
+
+Write a template once, then send it with the values for each message.
+
+```php
+$prawnwire->templates->create([
+    'name' => 'Receipt',
+    'alias' => 'receipt',
+    'subject' => 'Receipt {{receipt_id}}',
+    'htmlBody' => '<p>Hi {{name}}, thanks for your order.</p>',
+]);
+
+$sent = $prawnwire->emails->sendWithTemplate([
+    'from' => 'Northwind <billing@example.com>',
+    'to' => 'ada@example.com',
+    'templateAlias' => 'receipt', // or 'templateId' => 7
+    'templateModel' => ['name' => 'Ada', 'receipt_id' => 'R-7'],
+]);
+echo $sent['messageId'];
+```
+
+A template message takes the options of `send` except `subject`, `html` and `text`, plus `templateId` or `templateAlias` and `templateModel`. The
+keys of `templateModel` are yours and are never renamed. A value the template writes outside any section is required: leave it out and the
+call throws a `PrawnwireException` with code `1120`. `sendBatchWithTemplates($messages)` sends up to 500 and returns one entry per message,
+like `sendBatch`.
+
+`templates->list()`, `get()`, `edit()`, `delete()`, `stats()` and `validate()` manage templates and need the `templates` scope.
+
 ## Other methods
 
 | Call | Does | Key scope |
@@ -84,6 +112,31 @@ foreach ($results as $i => $result) {
 
 Date options take a `DateTimeInterface` (written as UTC ISO 8601) or a string, which is sent unchanged. In
 `contacts->upsert`, leave `name` out to keep it, or pass `'name' => null` to send `null`.
+
+## Events, audiences and campaigns
+
+The rest of the Newsletters API has one property each on the client. Options and results use camelCase; documents you write (`blocks`,
+`steps`, `criteria`, `fields`, `properties`) keep their own names. A call returns the object the API sent, without its `data` wrapper. A contact
+is also found by `userId`.
+
+| Property | Methods |
+|---|---|
+| `events` | `send`, `batch`, `names`, `declare` |
+| `contacts` | `batch`, `delete`, `suppression`, `suppressionRemove`, `addTagByUserId`, `removeTagByUserId` |
+| `lists`, `fields` | `get`, `create`, `update`, `delete`, `setFooter`; `fields->create`, `fields->delete` |
+| `segments`, `forms`, `goals` | `list`, `create`, `update`, `delete`; `segments->count` |
+| `folders` | `list`, `create`, `rename`, `delete`, `move` |
+| `campaigns` | `list`, `create`, `get`, `update`, `duplicate`, `submit`, `schedule`, `pause`, `resume`, `cancel`, `report`, `attachGoal` |
+| `flows` | `list`, `create`, `get`, `update`, `duplicate`, `turnOn`, `turnOff`, `pause`, `resume`, `stop`, `backfill`, `report` |
+| `newsletters` | `render`, `check`, `test` |
+| `themes`, `footers`, `components`, `assets` | `list`, `create`, `update`, `delete`, plus `setDefault`, `get` and `upload` where they apply |
+| `sendingAddresses` | `list` |
+| `suppressions` | `settings`, `updateSettings` |
+
+```php
+$prawnwire->events->send(['name' => 'plan_upgraded', 'userId' => 'usr_42', 'properties' => ['plan' => 'pro'], 'idempotencyKey' => 'evt-1']);
+$campaign = $prawnwire->campaigns->get($campaignId);
+```
 
 ## Agent mailboxes
 

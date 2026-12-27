@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Prawnwire\Resources;
 
+use Prawnwire\Exceptions\PrawnwireException;
 use Prawnwire\Internal\Api;
 use Prawnwire\Internal\Input;
 use Prawnwire\Internal\Wire;
@@ -71,5 +72,33 @@ final class Suppressions
         }
 
         return ['Suppressions' => $entries];
+    }
+
+    /**
+     * How long hard bounces stay suppressed.
+     *
+     * @return array<mixed>
+     * @throws PrawnwireException
+     */
+    public function settings(string $stream): array
+    {
+        return $this->api->call('GET', '/message-streams/' . Api::segment($stream) . '/suppressions/settings', [], null, Wire::generic(...));
+    }
+
+    /**
+     * Lift hard bounces after a number of days, or keep them.
+     *
+     * Options: `hardBounceExpiryDays` (required).
+     *
+     * @param array<string, mixed> $input
+     *
+     * @return array<mixed>
+     * @throws PrawnwireException
+     */
+    public function updateSettings(string $stream, array $input): array
+    {
+        $checked = Input::check('suppressions.updateSettings', $input, ['hardBounceExpiryDays'], ['hardBounceExpiryDays'], []);
+        $body = Input::pick($checked, ['hardBounceExpiryDays' => 'HardBounceExpiryDays']);
+        return $this->api->call('PUT', '/message-streams/' . Api::segment($stream) . '/suppressions/settings', [], Input::object($body), Wire::generic(...));
     }
 }

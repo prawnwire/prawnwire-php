@@ -15,7 +15,11 @@ use UnexpectedValueException;
 final class Wire
 {
     /** Keys whose value is the caller's own data: their keys are never renamed. */
-    private const USER_DATA = ['Metadata', 'metadata', 'fields'];
+    private const USER_DATA = [
+        'Metadata', 'metadata', 'fields', 'properties', 'TemplateModel', 'TestRenderModel', 'SuggestedTemplateModel', 'blocks',
+        'trigger', 'config', 'scope', 'criteria', 'rule', 'style', 'list_blocks', 'all_blocks', 'goal', 'lanes', 'steps',
+        'lists', 'event', 'email',
+    ];
 
     private function __construct()
     {
@@ -83,6 +87,25 @@ final class Wire
     public static function object(mixed $wire): array
     {
         return self::map(self::convert($wire));
+    }
+
+    /**
+     * The answer of the Templates and Newsletters operations: renamed, and a body with `data` and nothing else is that
+     * `data`.
+     *
+     * @return array<mixed>
+     */
+    public static function generic(mixed $wire): array
+    {
+        if (is_array($wire) && array_keys($wire) === ['data']) {
+            $wire = $wire['data'];
+        }
+        $converted = self::convert($wire);
+        if (!is_array($converted)) {
+            throw new UnexpectedValueException('Expected a JSON object or array.');
+        }
+
+        return $converted;
     }
 
     /**
